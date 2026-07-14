@@ -10,9 +10,6 @@ class ViewController: UIViewController {
         }
     }
     
-    private var isRedText: Bool = false
-    private var isUnderlineText: Bool = false
-    
     private lazy var textView = {
         let textView = UITextView()
         textView.font = UIFont.systemFont(ofSize: 16)
@@ -185,32 +182,30 @@ private extension ViewController {
     }
     
     @objc func makeTextUnderlined() {
-        isUnderlineText.toggle()
-        
         let selectedRange = textView.selectedRange
         let attributedString = NSMutableAttributedString(attributedString: textView.attributedText)
         
-        if isUnderlineText {
-            attributedString.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: selectedRange)
-        } else {
-            attributedString.removeAttribute(.underlineStyle, range: selectedRange)
-        }
+        let hasUnderline = hasAttributeAtRange(.underlineStyle, range: selectedRange)
         
+        if hasUnderline {
+            attributedString.removeAttribute(.underlineStyle, range: selectedRange)
+        } else {
+            attributedString.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: selectedRange)
+        }
         textView.attributedText = attributedString
     }
     
     @objc func makeTextRed() {
-        isRedText.toggle()
-        
         let selectedRange = textView.selectedRange
         let attributedString = NSMutableAttributedString(attributedString: textView.attributedText)
         
-        if isRedText {
-            attributedString.addAttribute(.foregroundColor, value: UIColor.red, range: selectedRange)
-        } else {
-            attributedString.removeAttribute(.foregroundColor, range: selectedRange)
-        }
+        let isRed = hasAttributeAtRange(.foregroundColor, range: selectedRange, value: UIColor.red as Any)
         
+        if isRed {
+            attributedString.removeAttribute(.foregroundColor, range: selectedRange)
+        } else {
+            attributedString.addAttribute(.foregroundColor, value: UIColor.red, range: selectedRange)
+        }
         textView.attributedText = attributedString
     }
     
@@ -233,5 +228,28 @@ private extension ViewController {
     }
 }
 
-
+private extension ViewController {
+    func hasAttributeAtRange(_ attribute: NSAttributedString.Key, range: NSRange, value: Any? = nil) -> Bool {
+        guard range.location != NSNotFound, range.length > 0 else {
+            return false
+        }
+        
+        let attributedString = textView.attributedText
+        var found = false
+        
+        attributedString?.enumerateAttribute(attribute, in: range, options: []) { attrValue, _, _ in
+            if let value = value {
+                if let attrValue = attrValue as? AnyObject,
+                   let value = value as? AnyObject,
+                   attrValue.isEqual(value) {
+                    found = true
+                }
+            } else if attrValue != nil {
+                found = true
+            }
+        }
+        
+        return found
+    }
+}
 
